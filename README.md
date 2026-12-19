@@ -10,7 +10,7 @@ Send voice notifications via Xiaomi Speaker from your GitHub Actions workflows. 
 
 - 🎯 **Smart Message Routing** - Different messages for success/failure scenarios
 - 🔄 **Auto Retry** - Exponential backoff retry mechanism (configurable)
-- 🔐 **Secure** - Multiple authentication options (API Secret, Cloudflare Access)
+- 🔐 **Secure** - API secret authentication, with optional Cloudflare Access headers
 - 📦 **Lightweight** - Zero runtime dependencies
 - 🎨 **Flexible** - Customizable metadata and payload
 - ⚡ **Fast** - Built with TypeScript + Bun
@@ -37,8 +37,6 @@ jobs:
         with:
           webhook_url: ${{ vars.SPEAKER_WEBHOOK_URL }}
           api_secret: ${{ secrets.SPEAKER_API_SECRET }}
-          cf_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          cf_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           message: 'Default message.'
           success_message: 'Build succeeded for ${{ github.repository }}'
           failure_message: 'Build failed for ${{ github.repository }}'
@@ -48,19 +46,19 @@ jobs:
 
 ## 📋 Inputs
 
-| Input              | Required | Default             | Description                                                                                                                                           |
-| ------------------ | -------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `webhook_url`      | ✓        | -                   | Your Cloudflare Tunnel domain (e.g., `https://speaker.example.com`), **Do NOT include** the `/webhook/custom` path - the action adds it automatically |
-| `api_secret`       | ✓        | -                   | API secret for authentication                                                                                                                         |
-| `cf_client_id`     | ✕        | -                   | Cloudflare Access Client ID (recommended for CF layer protection)                                                                                     |
-| `cf_client_secret` | ✕        | -                   | Cloudflare Access Client Secret (recommended for CF layer protection)                                                                                 |
-| `message`          | ✕        | -                   | Default message (fallback)                                                                                                                            |
-| `success_message`  | ✕        | -                   | Message for successful jobs                                                                                                                           |
-| `failure_message`  | ✕        | -                   | Message for failed/cancelled jobs                                                                                                                     |
-| `job_status`       | ✕        | `${{ job.status }}` | Job status (auto-detected)                                                                                                                            |
-| `timeout`          | ✕        | `10000`             | Request timeout (ms)                                                                                                                                  |
-| `max_retries`      | ✕        | `2`                 | Maximum retry attempts                                                                                                                                |
-| `include_owner`    | ✕        | `false`             | Include repo owner in metadata                                                                                                                        |
+| Input              | Required | Default             | Description                                                                                                                                                                                        |
+| ------------------ | -------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `webhook_url`      | ✓        | -                   | Public URL of your xiaomi-speaker service, e.g. a Tailscale Funnel address like `https://speaker.example.ts.net`. **Do NOT include** the `/webhook/custom` path - the action adds it automatically |
+| `api_secret`       | ✓        | -                   | API secret for authentication                                                                                                                                                                      |
+| `cf_client_id`     | ✕        | -                   | Cloudflare Access Client ID (only if the service is behind Cloudflare Access)                                                                                                                      |
+| `cf_client_secret` | ✕        | -                   | Cloudflare Access Client Secret (only if the service is behind Cloudflare Access)                                                                                                                  |
+| `message`          | ✕        | -                   | Default message (fallback)                                                                                                                                                                         |
+| `success_message`  | ✕        | -                   | Message for successful jobs                                                                                                                                                                        |
+| `failure_message`  | ✕        | -                   | Message for failed/cancelled jobs                                                                                                                                                                  |
+| `job_status`       | ✕        | `${{ job.status }}` | Job status (auto-detected)                                                                                                                                                                         |
+| `timeout`          | ✕        | `10000`             | Request timeout (ms)                                                                                                                                                                               |
+| `max_retries`      | ✕        | `2`                 | Maximum retry attempts                                                                                                                                                                             |
+| `include_owner`    | ✕        | `false`             | Include repo owner in metadata                                                                                                                                                                     |
 
 ## 📤 Outputs
 
@@ -86,13 +84,24 @@ docker run -d \
   palemoky/xiaomi-speaker:latest
 ```
 
-### 2. Configure GitHub Variables and Secrets
+### 2. Make the Service Reachable from GitHub
+
+GitHub-hosted runners need a public HTTPS address for the service. The simplest option is [Tailscale Funnel](https://tailscale.com/kb/1223/funnel), which needs no domain or DNS setup. On the machine running the service:
+
+```bash
+sudo tailscale funnel --bg 2010
+tailscale funnel status   # shows https://<machine>.<tailnet>.ts.net
+```
+
+Funnel exposes the service to the whole internet, so make sure `API_SECRET` is set on the service. See the [xiaomi-speaker README](https://github.com/palemoky/xiaomi-speaker#readme) for details.
+
+### 3. Configure GitHub Variables and Secrets
 
 #### Variables (Settings → Secrets and variables → Actions → Variables tab)
 
 **Required:**
 
-- `SPEAKER_WEBHOOK_URL`: Your Cloudflare Tunnel domain (e.g., `https://speaker.example.com`)
+- `SPEAKER_WEBHOOK_URL`: Public URL of the service (e.g., `https://speaker.example.ts.net`)
 
 #### Secrets (Settings → Secrets and variables → Actions → Secrets tab)
 
@@ -100,7 +109,7 @@ docker run -d \
 
 - `SPEAKER_API_SECRET`: Your API secret (prevents unauthorized access)
 
-**Optional (for Cloudflare Access):**
+**Optional (only if the service is behind Cloudflare Access):**
 
 - `CF_ACCESS_CLIENT_ID`: Cloudflare Access Client ID
 - `CF_ACCESS_CLIENT_SECRET`: Cloudflare Access Client Secret
