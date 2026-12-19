@@ -93,7 +93,11 @@ sudo tailscale funnel --bg 2010
 tailscale funnel status   # shows https://<machine>.<tailnet>.ts.net
 ```
 
-Funnel exposes the service to the whole internet, so make sure `API_SECRET` is set on the service. See the [xiaomi-speaker README](https://github.com/palemoky/xiaomi-speaker#readme) for details.
+Funnel exposes the service to the whole internet, so make sure `API_SECRET` is set on the service.
+
+If you have your own domain, [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) with Cloudflare Access is the more locked-down alternative: unauthorised requests are rejected before they reach your network. Pass the Access service token through `cf_client_id` and `cf_client_secret`.
+
+Both setups are described in the [xiaomi-speaker README](https://github.com/palemoky/xiaomi-speaker#readme).
 
 ### 3. Configure GitHub Variables and Secrets
 
