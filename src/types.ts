@@ -43,3 +43,14 @@ export interface RetryConfig {
   maxRetries: number;
   timeout: number;
 }
+
+/**
+ * Workflow run context, read from the GitHub Actions environment
+ */
+export interface ActionContext {
+  repo: {
+    owner: string;
+    repo: string;
+  };
+  workflow: string;
+}

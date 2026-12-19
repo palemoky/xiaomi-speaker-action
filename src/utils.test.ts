@@ -1,6 +1,12 @@
 import { describe, test, expect } from 'bun:test';
-import { resolveMessage, buildPayload, getRetryDelay } from './utils';
-import type { ActionInputs } from './types';
+import {
+  resolveMessage,
+  buildPayload,
+  getContext,
+  getRetryDelay,
+  parseNonNegativeInt,
+} from './utils';
+import type { ActionContext, ActionInputs } from './types';
 
 describe('resolveMessage', () => {
   const baseInputs: ActionInputs = {
@@ -74,13 +80,13 @@ describe('buildPayload', () => {
     include_owner: false,
   };
 
-  const mockContext = {
+  const mockContext: ActionContext = {
     repo: {
       owner: 'testowner',
       repo: 'testrepo',
     },
     workflow: 'CI',
-  } as any;
+  };
 
   test('should build basic payload without owner', () => {
     const payload = buildPayload('Test message', baseInputs, mockContext);
@@ -125,5 +131,36 @@ describe('getRetryDelay', () => {
     expect(getRetryDelay(0, 500)).toBe(500); // 2^0 * 500 = 500ms
     expect(getRetryDelay(1, 500)).toBe(1000); // 2^1 * 500 = 1s
     expect(getRetryDelay(2, 500)).toBe(2000); // 2^2 * 500 = 2s
+  });
+});
+
+describe('getContext', () => {
+  test('should read repository and workflow from the environment', () => {
+    expect(getContext({ GITHUB_REPOSITORY: 'testowner/testrepo', GITHUB_WORKFLOW: 'CI' })).toEqual({
+      repo: { owner: 'testowner', repo: 'testrepo' },
+      workflow: 'CI',
+    });
+  });
+
+  test('should fall back to empty values outside GitHub Actions', () => {
+    expect(getContext({})).toEqual({
+      repo: { owner: '', repo: '' },
+      workflow: '',
+    });
+  });
+});
+
+describe('parseNonNegativeInt', () => {
+  test('should parse whole numbers', () => {
+    expect(parseNonNegativeInt('0')).toBe(0);
+    expect(parseNonNegativeInt(' 5000 ')).toBe(5000);
+  });
+
+  test('should reject anything that is not a non-negative integer', () => {
+    expect(parseNonNegativeInt('abc')).toBeUndefined();
+    expect(parseNonNegativeInt('-1')).toBeUndefined();
+    expect(parseNonNegativeInt('1.5')).toBeUndefined();
+    expect(parseNonNegativeInt('10s')).toBeUndefined();
+    expect(parseNonNegativeInt('')).toBeUndefined();
   });
 });
