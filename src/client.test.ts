@@ -1,7 +1,7 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test';
 import { sendNotification } from './client';
 import type { WebhookPayload, ApiResponse } from './types';
-import pkg from '../package.json';
+import { version } from '../package.json';
 
 // Mock global fetch
 const mockFetch = mock();
@@ -231,7 +231,7 @@ describe('sendNotification', () => {
     );
 
     const callArgs = mockFetch.mock.calls[0];
-    expect(callArgs[1].headers['User-Agent']).toBe(`xiaomi-speaker-action/${pkg.version}`);
+    expect(callArgs[1].headers['User-Agent']).toBe(`xiaomi-speaker-action/${version}`);
   });
 
   test('should remove trailing slash from webhook URL', async () => {

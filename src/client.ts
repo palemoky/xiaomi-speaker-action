@@ -1,7 +1,7 @@
 import * as core from '@actions/core';
 import type { WebhookPayload, ApiResponse, RetryConfig } from './types';
 import { sleep, getRetryDelay } from './utils';
-import pkg from '../package.json';
+import { version } from '../package.json';
 
 /**
  * Authentication configuration
@@ -39,7 +39,7 @@ export async function sendNotification(
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'User-Agent': `xiaomi-speaker-action/${pkg.version}`,
+    'User-Agent': `xiaomi-speaker-action/${version}`,
     'Speaker-API-Secret': auth.apiSecret,
   };
 
