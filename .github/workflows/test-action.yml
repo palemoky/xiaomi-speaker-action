@@ -3,6 +3,9 @@ name: Test Action
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -10,7 +13,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Test Success Notification
-        uses: palemoky/xiaomi-speaker-action@dev
+        uses: ./
         with:
           webhook_url: ${{ vars.SPEAKER_WEBHOOK_URL }}
           api_secret: ${{ secrets.SPEAKER_API_SECRET }}
@@ -26,7 +29,7 @@ jobs:
 
       - name: Test Failure Notification
         if: always()
-        uses: palemoky/xiaomi-speaker-action@dev
+        uses: ./
         with:
           webhook_url: ${{ vars.SPEAKER_WEBHOOK_URL }}
           api_secret: ${{ secrets.SPEAKER_API_SECRET }}
