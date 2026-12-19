@@ -1,6 +1,7 @@
 import * as core from '@actions/core';
 import type { WebhookPayload, ApiResponse, RetryConfig } from './types';
 import { sleep, getRetryDelay } from './utils';
+import pkg from '../package.json';
 
 /**
  * Authentication configuration
@@ -9,6 +10,20 @@ export interface AuthConfig {
   apiSecret: string;
   cfAccessClientId?: string;
   cfAccessClientSecret?: string;
+}
+
+/**
+ * An HTTP error response. Client errors (4xx) will not succeed on retry, except
+ * 408 (request timeout) and 429 (rate limited).
+ */
+class HttpError extends Error {
+  readonly retryable: boolean;
+
+  constructor(status: number, statusText: string, body: string) {
+    super(`HTTP ${status}: ${statusText}. ${body}`);
+    this.name = 'HttpError';
+    this.retryable = status >= 500 || status === 408 || status === 429;
+  }
 }
 
 /**
@@ -24,7 +39,7 @@ export async function sendNotification(
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'User-Agent': 'xiaomi-speaker-action/1.0',
+    'User-Agent': `xiaomi-speaker-action/${pkg.version}`,
     'Speaker-API-Secret': auth.apiSecret,
   };
 
@@ -66,7 +81,7 @@ export async function sendNotification(
 
         if (!response.ok) {
           const errorText = await response.text();
-          throw new Error(`HTTP ${response.status}: ${response.statusText}. ${errorText}`);
+          throw new HttpError(response.status, response.statusText, errorText);
         }
 
         const result = (await response.json()) as ApiResponse;
@@ -87,6 +102,11 @@ export async function sendNotification(
       }
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
+
+      // Retrying cannot fix a rejected request (bad secret, wrong URL, ...)
+      if (lastError instanceof HttpError && !lastError.retryable) {
+        throw lastError;
+      }
 
       // Don't log error on last attempt (will be handled by caller)
       if (attempt < config.maxRetries) {

@@ -1,8 +1,8 @@
 # Xiaomi Speaker GitHub Action
 
 [![GitHub Action](https://img.shields.io/badge/GitHub-Action-blue?logo=github-actions)](https://github.com/palemoky/xiaomi-speaker-action)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![Bun](https://img.shields.io/badge/Bun-1.0-orange?logo=bun)](https://bun.sh/)
+[![TypeScript](https://img.shields.io/github/package-json/dependency-version/palemoky/xiaomi-speaker-action/dev/typescript?label=TypeScript&logo=typescript&color=blue)](https://www.typescriptlang.org/)
+[![Bun](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpalemoky%2Fxiaomi-speaker-action%2Fmain%2Fpackage.json&query=%24.engines.bun&label=Bun&logo=bun&color=orange)](https://bun.sh/)
 
 Send voice notifications via Xiaomi Speaker from your GitHub Actions workflows. Perfect for CI/CD alerts, deployment notifications, and build status updates.
 

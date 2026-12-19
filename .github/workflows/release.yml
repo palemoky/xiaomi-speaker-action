@@ -19,10 +19,10 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Type check
         run: bun run typecheck
@@ -33,27 +33,15 @@ jobs:
       - name: Build
         run: bun run build
 
-      - name: Verify build
+      # dist/ is committed before tagging, so the tag itself carries the bundle.
+      # A stale bundle fails the release instead of being patched up afterwards.
+      - name: Verify dist is up to date
         run: |
-          if [ ! -f "dist/index.js" ]; then
-            echo "Error: dist/index.js not found"
+          if ! git diff --exit-code --stat -- dist/; then
+            echo "::error::dist/ in ${{ github.ref_name }} does not match the source. Rebuild, commit, and tag again."
             exit 1
           fi
-          echo "✅ Build successful"
-
-      - name: Configure Git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-      - name: Commit dist
-        run: |
-          git add dist/
-          git diff --staged --quiet || git commit -m "chore: update dist for ${{ github.ref_name }}"
-
-      - name: Push changes
-        run: |
-          git push origin HEAD:main || echo "No changes to push"
+          echo "✅ dist/ is up to date"
 
       - name: Update major version tag
         run: |

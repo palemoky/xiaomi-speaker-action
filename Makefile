@@ -123,7 +123,6 @@ clean:
 dist-clean: clean
 	@echo "🧹 Deep cleaning..."
 	rm -rf node_modules/
-	rm -f bun.lockb
 	@echo "✅ Deep cleanup complete"
 
 # Full workflow
@@ -172,6 +171,14 @@ release:  ## Create and push version tag (Usage: make release v1.0.0)
 		echo "$(YELLOW)Please commit or stash your changes before releasing$(NC)"; \
 		exit 1; \
 	fi; \
+	bun run build >/dev/null; \
+	if ! git diff --quiet -- dist/; then \
+		echo "$(RED)Error: dist/ is not up to date with the source$(NC)"; \
+		echo "$(YELLOW)Please commit the rebuilt dist/ before releasing$(NC)"; \
+		exit 1; \
+	fi; \
+	LATEST_TAG=$$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1); \
+	LATEST_TAG=$${LATEST_TAG:-none}; \
 	echo "$(YELLOW)About to create and push tag $$VERSION$(NC)"; \
 	printf "$(YELLOW)Continue? [y/N] $(NC)"; \
 	read -r CONFIRM; \

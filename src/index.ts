@@ -1,8 +1,30 @@
 import * as core from '@actions/core';
-import * as github from '@actions/github';
 import { sendNotification } from './client';
-import { resolveMessage, buildPayload } from './utils';
+import { resolveMessage, buildPayload, getContext, parseNonNegativeInt } from './utils';
 import type { ActionInputs } from './types';
+
+const DEFAULT_TIMEOUT_MS = 10000;
+const DEFAULT_MAX_RETRIES = 2;
+
+/**
+ * Read a numeric input, falling back to the default (with a warning) when it is not usable
+ */
+function getNumberInput(name: string, fallback: number, min: number): number {
+  const raw = core.getInput(name);
+
+  if (!raw) {
+    return fallback;
+  }
+
+  const value = parseNonNegativeInt(raw);
+
+  if (value === undefined || value < min) {
+    core.warning(`Invalid ${name} "${raw}", using default ${fallback}`);
+    return fallback;
+  }
+
+  return value;
+}
 
 async function run(): Promise<void> {
   try {
@@ -16,8 +38,8 @@ async function run(): Promise<void> {
       success_message: core.getInput('success_message') || undefined,
       failure_message: core.getInput('failure_message') || undefined,
       job_status: (core.getInput('job_status') as ActionInputs['job_status']) || 'success',
-      timeout: parseInt(core.getInput('timeout') || '10000', 10),
-      max_retries: parseInt(core.getInput('max_retries') || '2', 10),
+      timeout: getNumberInput('timeout', DEFAULT_TIMEOUT_MS, 1),
+      max_retries: getNumberInput('max_retries', DEFAULT_MAX_RETRIES, 0),
       include_owner: core.getBooleanInput('include_owner'),
     };
 
@@ -28,7 +50,7 @@ async function run(): Promise<void> {
     core.info(`Resolved message: ${message}`);
 
     // 3. Build the webhook payload
-    const payload = buildPayload(message, inputs, github.context);
+    const payload = buildPayload(message, inputs, getContext());
     core.debug(`Final payload: ${JSON.stringify(payload, null, 2)}`);
 
     // 4. Send notification with retry

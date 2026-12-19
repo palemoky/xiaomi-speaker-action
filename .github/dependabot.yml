@@ -15,11 +15,14 @@ updates:
     commit-message:
       prefix: 'chore'
       include: 'scope'
-    reviewers:
-      - 'palemoky'
+    groups:
+      # 所有 Actions 更新合并为一个 PR
+      github-actions:
+        patterns:
+          - '*'
 
-  # 监控 npm 依赖版本更新
-  - package-ecosystem: 'npm'
+  # 监控 Bun 依赖版本更新（bun 生态会同时更新 bun.lock）
+  - package-ecosystem: 'bun'
     directory: '/'
     schedule:
       interval: 'weekly'
@@ -33,5 +36,12 @@ updates:
     commit-message:
       prefix: 'chore'
       include: 'scope'
-    reviewers:
-      - 'palemoky'
+    groups:
+      # 运行时依赖会打进 dist，单独一个 PR，合并前需要重新构建 dist
+      runtime:
+        patterns:
+          - '@actions/*'
+      # 其余（开发依赖）合并为一个 PR，避免相邻行互相冲突
+      dev:
+        patterns:
+          - '*'

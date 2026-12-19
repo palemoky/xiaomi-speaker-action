@@ -1,6 +1,7 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test';
 import { sendNotification } from './client';
 import type { WebhookPayload, ApiResponse } from './types';
+import pkg from '../package.json';
 
 // Mock global fetch
 const mockFetch = mock();
@@ -17,7 +18,7 @@ describe('sendNotification', () => {
   };
 
   beforeEach(() => {
-    mockFetch.mockClear();
+    mockFetch.mockReset();
   });
 
   test('should send successful request without retry', async () => {
@@ -155,6 +156,82 @@ describe('sendNotification', () => {
         }
       )
     ).rejects.toThrow(/HTTP 500/);
+  });
+
+  test('should not retry client errors', async () => {
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 401,
+      statusText: 'Unauthorized',
+      text: async () => 'Invalid secret',
+    });
+
+    await expect(
+      sendNotification(
+        testUrl,
+        testPayload,
+        { apiSecret: 'wrong-secret' },
+        {
+          maxRetries: 2,
+          timeout: 10000,
+        }
+      )
+    ).rejects.toThrow(/HTTP 401/);
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('should retry when rate limited', async () => {
+    const mockResponse: ApiResponse = {
+      status: 'processed',
+      message: 'Test message',
+      notification_sent: true,
+    };
+
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        statusText: 'Too Many Requests',
+        text: async () => '',
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockResponse,
+      });
+
+    const result = await sendNotification(
+      testUrl,
+      testPayload,
+      { apiSecret: 'test-secret' },
+      {
+        maxRetries: 1,
+        timeout: 10000,
+      }
+    );
+
+    expect(result).toEqual(mockResponse);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('should send the package version in the User-Agent', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ status: 'processed', message: 'Test', notification_sent: true }),
+    });
+
+    await sendNotification(
+      testUrl,
+      testPayload,
+      { apiSecret: 'test-secret' },
+      {
+        maxRetries: 0,
+        timeout: 10000,
+      }
+    );
+
+    const callArgs = mockFetch.mock.calls[0];
+    expect(callArgs[1].headers['User-Agent']).toBe(`xiaomi-speaker-action/${pkg.version}`);
   });
 
   test('should remove trailing slash from webhook URL', async () => {

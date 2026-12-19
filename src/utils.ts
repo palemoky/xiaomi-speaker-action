@@ -1,7 +1,30 @@
-import { context } from '@actions/github';
+import type { ActionContext, ActionInputs, WebhookPayload } from './types';
 
-type ActionContext = typeof context;
-import type { ActionInputs, WebhookPayload } from './types';
+/**
+ * Read the workflow run context from the environment variables that GitHub Actions sets
+ */
+export function getContext(env: Record<string, string | undefined> = process.env): ActionContext {
+  const [owner = '', repo = ''] = (env.GITHUB_REPOSITORY ?? '').split('/');
+
+  return {
+    repo: { owner, repo },
+    workflow: env.GITHUB_WORKFLOW ?? '',
+  };
+}
+
+/**
+ * Parse a non-negative integer input, returning undefined when the value is not one
+ */
+export function parseNonNegativeInt(raw: string): number | undefined {
+  const trimmed = raw.trim();
+
+  if (!/^\d+$/.test(trimmed)) {
+    return undefined;
+  }
+
+  const value = Number(trimmed);
+  return Number.isSafeInteger(value) ? value : undefined;
+}
 
 /**
  * Resolve the message to send based on job status and input parameters
