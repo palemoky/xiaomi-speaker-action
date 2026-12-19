@@ -65,8 +65,6 @@ jobs:
         with:
           webhook_url: ${{ vars.SPEAKER_WEBHOOK_URL }}
           api_secret: ${{ secrets.SPEAKER_API_SECRET }}
-          cf_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          cf_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           success_message: 'Ship it! ${{ github.event.repository.name }} is live.'
           failure_message: 'Mayday! Mayday! ${{ github.event.repository.name }} is broken, I repeat, ${{ github.event.repository.name }} is broken!'
           max_retries: 3
